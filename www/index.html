@@ -34,6 +34,7 @@ p{color:#cbd5e1;font-size:17px;margin-bottom:18px;text-align:center}
   </div>
   <div id="score">0</div>
   <div id="combo"></div>
+    <div id="modeBadge" style="color:rgba(255,255,255,0.65);font-size:12px;font-weight:700;letter-spacing:1px;margin-top:4px;">MODE: NORMAL</div>
 </div>
 
 <div id="menu" class="screen">
@@ -59,8 +60,8 @@ p{color:#cbd5e1;font-size:17px;margin-bottom:18px;text-align:center}
   <p id="finalTxt">Score: 0</p>
   <button id="reviveBtn" class="btn btn-ad" onclick="watchAdRevive()">▶ Watch Ad to Continue</button>
   <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button>
-  <button class="btn" style="background:rgba(255,255,255,0.15);color:#fff;" onclick="goHome()">🏠 HOME / MODE</button><button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">PLAY AGAIN</button>
-  <button class="btn" style="background:rgba(255,255,255,0.15);color:#fff;" onclick="goHome()">🏠 HOME / MODE</button>
+  <button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">PLAY AGAIN</button>
+  
 </div>
 
 <script>
@@ -170,6 +171,8 @@ let revivedThisRun = false;
 
 function setMode(m) {
   gameMode = m;
+  const mb = document.getElementById("modeBadge");
+  if (mb) mb.innerText = "MODE: " + m.toUpperCase();
   ["normal", "turbo", "tiny"].forEach(id => {
     const el = document.getElementById("mode-" + id);
     if (el) el.classList.toggle("active", id === m);
