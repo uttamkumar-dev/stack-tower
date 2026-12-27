@@ -50,14 +50,17 @@ p{color:#cbd5e1;font-size:17px;margin-bottom:18px;text-align:center}
     <button class="skin" id="sk_neon" onclick="setSkin('neon')">Neon (15+)</button>
     <button class="skin" id="sk_gold" onclick="setSkin('gold')">Gold (30+)</button>
   </div>
-  <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button><button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">TAP TO PLAY</button>
+  <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button>
+  <button class="btn" style="background:rgba(255,255,255,0.15);color:#fff;" onclick="goHome()">🏠 HOME / MODE</button><button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">TAP TO PLAY</button>
 </div>
 
 <div id="over" class="screen hidden">
   <h1>GAME OVER</h1>
   <p id="finalTxt">Score: 0</p>
   <button id="reviveBtn" class="btn btn-ad" onclick="watchAdRevive()">▶ Watch Ad to Continue</button>
-  <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button><button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">PLAY AGAIN</button>
+  <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button>
+  <button class="btn" style="background:rgba(255,255,255,0.15);color:#fff;" onclick="goHome()">🏠 HOME / MODE</button><button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">PLAY AGAIN</button>
+  <button class="btn" style="background:rgba(255,255,255,0.15);color:#fff;" onclick="goHome()">🏠 HOME / MODE</button>
 </div>
 
 <script>
@@ -133,6 +136,14 @@ function addSparks(x,y,w,color){
   for(let i=0;i<18;i++){
     sparks.push({x:x+Math.random()*w,y:y,vx:(Math.random()-0.5)*7,vy:(Math.random()-1)*6,life:1,color});
   }
+}
+
+
+function goHome() {
+  state = "menu";
+  document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+  const menu = document.getElementById("menu");
+  if (menu) menu.classList.remove("hidden");
 }
 
 function startGame(){

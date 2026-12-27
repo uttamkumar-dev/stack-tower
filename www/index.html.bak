@@ -38,20 +38,26 @@ p{color:#cbd5e1;font-size:17px;margin-bottom:18px;text-align:center}
 
 <div id="menu" class="screen">
   <h1>STACK TOWER</h1>
+<div id="modeRow" style="display:flex;gap:8px;margin-bottom:10px;pointer-events:auto;">
+  <button class="skin-btn active" id="mode-normal" onclick="setMode('normal')">Normal</button>
+  <button class="skin-btn" id="mode-turbo" onclick="setMode('turbo')">Turbo</button>
+  <button class="skin-btn" id="mode-tiny" onclick="setMode('tiny')">Tiny</button>
+</div>
+
   <p id="bestTxt">Best Score: 0</p>
   <div class="skins">
     <button class="skin active" id="sk_classic" onclick="setSkin('classic')">Classic</button>
     <button class="skin" id="sk_neon" onclick="setSkin('neon')">Neon (15+)</button>
     <button class="skin" id="sk_gold" onclick="setSkin('gold')">Gold (30+)</button>
   </div>
-  <button class="btn btn-play" onclick="startGame()">TAP TO PLAY</button>
+  <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button><button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">TAP TO PLAY</button>
 </div>
 
 <div id="over" class="screen hidden">
   <h1>GAME OVER</h1>
   <p id="finalTxt">Score: 0</p>
   <button id="reviveBtn" class="btn btn-ad" onclick="watchAdRevive()">▶ Watch Ad to Continue</button>
-  <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button>
+  <button class="btn btn-play" onclick="startGame()">PLAY AGAIN</button><button id="reviveBtn" class="btn btn-ad" style="display:none" onclick="showRewardedContinue()">🎬 REVIVE (AD)</button><button style="display:none">PLAY AGAIN</button>
 </div>
 
 <script>
@@ -138,14 +144,60 @@ function startGame(){
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('over').classList.add('hidden');
   document.getElementById('reviveBtn').classList.remove('hidden');
+  revivedThisRun = false;
+  if (gameMode === "tiny" && blocks.length === 1) {
+    blocks[0].w = Math.round(BASE_W * 0.65);
+    blocks[0].x = (W - blocks[0].w) / 2;
+  }
   state='play';spawn();
+}
+
+
+let gameMode = "normal";
+let deathCount = 0;
+let revivedThisRun = false;
+
+function setMode(m) {
+  gameMode = m;
+  ["normal", "turbo", "tiny"].forEach(id => {
+    const el = document.getElementById("mode-" + id);
+    if (el) el.classList.toggle("active", id === m);
+  });
+}
+
+async function showRewardedContinue() {
+  if (!AdMob) {
+    resumeAfterAd();
+    return;
+  }
+  try {
+    await AdMob.prepareRewardVideoAd({
+      adId: "ca-app-pub-3940256099942544/5224354917",
+      isTesting: true
+    });
+    const reward = await AdMob.showRewardVideoAd();
+    if (reward) {
+      resumeAfterAd();
+    }
+  } catch (e) {
+    console.log("Rewarded ad error", e);
+  }
+}
+
+function resumeAfterAd() {
+  revivedThisRun = true;
+  document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+  state = "play";
+  spawn();
 }
 
 function spawn(){
   const top=blocks[blocks.length-1];
   hue=(hue+14)%360;
   const dir=blocks.length%2===0?1:-1;
-  const spd=Math.min(3.6+score*0.13,9.5);
+  const baseSpd = gameMode === "turbo" ? 5.4 : 3.6;
+  const maxSpd = gameMode === "turbo" ? 13.5 : 9.5;
+  const spd = Math.min(baseSpd + score * 0.14, maxSpd);
   cur={x:dir===1?-top.w:W,y:top.y-BH,w:top.w,h:BH,dir:dir,spd:spd,hue:hue};
 }
 
@@ -177,6 +229,10 @@ function place(){
 }
 
 function gameOver(){
+  deathCount++;
+  const rb = document.getElementById("reviveBtn");
+  if (rb) rb.style.display = (!revivedThisRun && score > 0) ? "inline-block" : "none";
+  if (deathCount % 2 === 0 && typeof showInterstitial === "function") { showInterstitial(); }
   state='over';gamesPlayed++;beep(110,0.38,0.25,'sawtooth');
   document.getElementById('finalTxt').innerText='Score: '+score+'  |  Best: '+best;
   document.getElementById('over').classList.remove('hidden');
@@ -194,6 +250,11 @@ async function watchAdRevive(){
   revived=true;
   document.getElementById('reviveBtn').classList.add('hidden');
   document.getElementById('over').classList.add('hidden');
+  revivedThisRun = false;
+  if (gameMode === "tiny" && blocks.length === 1) {
+    blocks[0].w = Math.round(BASE_W * 0.65);
+    blocks[0].x = (W - blocks[0].w) / 2;
+  }
   state='play';spawn();
 }
 
