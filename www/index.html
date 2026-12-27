@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Stack Tower 3D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{overflow:hidden;background:#1a1a2e;font-family:sans-serif;touch-action:manipulation}
+canvas{display:block;width:100vw;height:100vh}
+#ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+#score{margin-top:45px;font-size:64px;font-weight:900;color:#fff;text-shadow:0 4px 12px rgba(0,0,0,.4)}
+#combo{font-size:20px;color:#ffd166;font-weight:700;height:26px}
+.screen{position:fixed;inset:0;background:rgba(15,15,30,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;backdrop-filter:blur(4px)}
+.hidden{display:none!important}
+h1{color:#fff;font-size:38px;margin-bottom:8px;text-align:center}
+p{color:#cbd5e1;font-size:18px;margin-bottom:24px}
+button{padding:15px 36px;font-size:20px;font-weight:700;border:none;border-radius:50px;cursor:pointer;margin:8px;min-width:220px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.btn-play{background:linear-gradient(135deg,#06d6a0,#118ab2);color:#fff}
+.btn-ad{background:linear-gradient(135deg,#f77f00,#fcbf49);color:#1a1a2e}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"><div id="score">0</div><div id="combo"></div></div>
+<div id="menu" class="screen">
+  <h1>STACK TOWER</h1>
+  <p id="bestTxt">Best: 0</p>
+  <button class="btn-play" onclick="startGame()">TAP TO PLAY</button>
+</div>
+<div id="over" class="screen hidden">
+  <h1>GAME OVER</h1>
+  <p id="finalTxt">Score: 0</p>
+  <button id="reviveBtn" class="btn-ad" onclick="revive()">▶ Watch Ad to Continue</button>
+  <button class="btn-play" onclick="startGame()">PLAY AGAIN</button>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,blocks=[],debris=[],cur,score=0,best=+localStorage.getItem('st_best')||0,state='menu',combo=0,camY=0,hue=180,revived=false;
+const BH=32,BASE_W=200;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+window.onresize=resize;resize();
+document.getElementById('bestTxt').innerText='Best: '+best;
+
+const actx=new (window.AudioContext||window.webkitAudioContext)();
+function beep(f,d=0.12){
+  try{if(actx.state==='suspended')actx.resume();
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(0.2,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.01,actx.currentTime+d);
+  o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}
+}
+
+function startGame(){
+  blocks=[{x:W/2-BASE_W/2,y:H-120,w:BASE_W,h:BH,hue:hue}];
+  debris=[];score=0;combo=0;camY=0;revived=false;
+  document.getElementById('score').innerText=0;
+  document.getElementById('combo').innerText='';
+  document.getElementById('menu').classList.add('hidden');
+  document.getElementById('over').classList.add('hidden');
+  document.getElementById('reviveBtn').classList.remove('hidden');
+  state='play';spawn();
+}
+
+function spawn(){
+  const top=blocks[blocks.length-1];
+  hue=(hue+12)%360;
+  const dir=blocks.length%2===0?1:-1;
+  const spd=Math.min(3.5+score*0.12,9);
+  cur={x:dir===1?-top.w:W,y:top.y-BH,w:top.w,h:BH,dir:dir,spd:spd,hue:hue};
+}
+
+function place(){
+  if(state!=='play')return;
+  const top=blocks[blocks.length-1];
+  const diff=cur.x-top.x;
+  if(Math.abs(diff)>=cur.w){
+    debris.push({...cur,vy:0});cur=null;gameOver();return;
+  }
+  if(Math.abs(diff)<6){
+    cur.x=top.x;combo++;
+    if(combo>=3&&cur.w<BASE_W)cur.w=Math.min(BASE_W,cur.w+14);
+    document.getElementById('combo').innerText='PERFECT x'+combo;
+    beep(300+combo*55,0.16);
+  }else{
+    combo=0;document.getElementById('combo').innerText='';
+    const cutW=Math.abs(diff);
+    const cutX=diff>0?cur.x+cur.w-cutW:cur.x;
+    debris.push({x:cutX,y:cur.y,w:cutW,h:BH,hue:cur.hue,vy:0});
+    cur.w-=cutW;if(diff<0)cur.x=top.x;
+    beep(220,0.1);
+  }
+  blocks.push({...cur});score++;
+  document.getElementById('score').innerText=score;
+  if(score>best){best=score;localStorage.setItem('st_best',best);}
+  spawn();
+}
+
+function gameOver(){
+  state='over';beep(120,0.35);
+  document.getElementById('finalTxt').innerText='Score: '+score+'  |  Best: '+best;
+  document.getElementById('over').classList.remove('hidden');
+}
+
+function revive(){
+  if(revived)return;revived=true;
+  document.getElementById('reviveBtn').classList.add('hidden');
+  document.getElementById('over').classList.add('hidden');
+  state='play';spawn();
+}
+
+window.addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON')place();});
+
+function loop(){
+  ctx.fillStyle=`hsl(${(hue+180)%360},35%,14%)`;
+  ctx.fillRect(0,0,W,H);
+  const targetCam=Math.max(0,(blocks.length-7)*BH);
+  camY+=(targetCam-camY)*0.1;
+  ctx.save();ctx.translate(0,camY);
+  blocks.forEach(b=>{
+    ctx.fillStyle=`hsl(${b.hue},75%,55%)`;
+    ctx.fillRect(b.x,b.y,b.w,b.h);
+    ctx.fillStyle='rgba(255,255,255,0.18)';
+    ctx.fillRect(b.x,b.y,b.w,6);
+  });
+  if(cur&&state==='play'){
+    cur.x+=cur.spd*cur.dir;
+    if(cur.x+cur.w>W)cur.dir=-1;
+    if(cur.x<0)cur.dir=1;
+    ctx.fillStyle=`hsl(${cur.hue},80%,60%)`;
+    ctx.fillRect(cur.x,cur.y,cur.w,cur.h);
+  }
+  debris.forEach((d,i)=>{
+    d.vy+=0.6;d.y+=d.vy;
+    ctx.fillStyle=`hsl(${d.hue},70%,45%)`;
+    ctx.fillRect(d.x,d.y,d.w,d.h);
+    if(d.y-camY>H+100)debris.splice(i,1);
+  });
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
+
