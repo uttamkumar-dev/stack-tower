@@ -16,12 +16,17 @@ jobs:
       - run: chmod +x android/gradlew
       - name: Build Unsigned Release APK
         run: cd android && ./gradlew assembleRelease
-      - name: Sign Release APK
+      - name: Generate Key & Sign Release APK
         run: |
+          keytool -genkey -v -keystore release.keystore -alias stacktower -keyalg RSA -keysize 2048 -validity 10000 -storepass stacktower123 -keypass stacktower123 -dname "CN=Uttam Kumar, OU=Dev, O=StackTower, L=Sitamarhi, ST=Bihar, C=IN"
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
           $BUILD_TOOLS/zipalign -v -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks android/app/keystore/stacktower-release.keystore --ks-key-alias stacktower --ks-pass pass:stacktower123 --key-pass pass:stacktower123 --out StackTower-Signed-Release.apk app-release-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-key-alias stacktower --ks-pass pass:stacktower123 --key-pass pass:stacktower123 --out StackTower-Signed-Release.apk app-release-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
           name: StackTower-Signed-Release
           path: StackTower-Signed-Release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StackTower-Keystore-Backup
+          path: release.keystore
