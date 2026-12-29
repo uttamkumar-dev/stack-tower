@@ -84,7 +84,7 @@ async function initAds(){
   if(!AdMob)return;
   try{
     await AdMob.initialize({initializeForTesting:true});
-    await AdMob.showBanner({adId:'ca-app-pub-3940256099942544/6300978111',adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',isTesting:true});
+    await AdMob.showBanner({adId:'ca-app-pub-2673344975787862/5364260162',adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',isTesting:false});
   }catch(e){}
 }
 initAds();
@@ -92,7 +92,7 @@ initAds();
 async function showInterstitial(){
   if(!AdMob)return;
   try{
-    await AdMob.prepareInterstitial({adId:'ca-app-pub-3940256099942544/1033173712',isTesting:true});
+    await AdMob.prepareInterstitial({adId:'ca-app-pub-2673344975787862/9922452279',isTesting:false});
     await AdMob.showInterstitial();
   }catch(e){}
 }
@@ -186,8 +186,8 @@ async function showRewardedContinue() {
   }
   try {
     await AdMob.prepareRewardVideoAd({
-      adId: "ca-app-pub-3940256099942544/5224354917",
-      isTesting: true
+      adId: "ca-app-pub-2673344975787862/4981116781",
+      isTesting: false
     });
     const reward = await AdMob.showRewardVideoAd();
     if (reward) {
@@ -257,7 +257,7 @@ async function watchAdRevive(){
   if(revived)return;
   if(AdMob){
     try{
-      await AdMob.prepareRewardVideoAd({adId:'ca-app-pub-3940256099942544/5224354917',isTesting:true});
+      await AdMob.prepareRewardVideoAd({adId:'ca-app-pub-2673344975787862/4981116781',isTesting:false});
       await AdMob.showRewardVideoAd();
     }catch(e){}
   }
